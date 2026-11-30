@@ -1,0 +1,5 @@
+{
+  "selected_trial": 0,
+  "checkpoint_sha256": "54c7088f6ea124c40ad13dacfdd2e5355c9c685b5d8384f658446352cb3d44fe",
+  "criterion": "equal weight per family and per clean/offset condition, earliest trial breaks ties"
+}

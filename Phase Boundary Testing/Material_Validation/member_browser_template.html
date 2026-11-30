@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect vPCF cluster members</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 "Segoe UI",sans-serif;background:#f8fafc;color:#182b39;max-width:1000px;margin:auto;padding:24px}h1{font-size:1.8rem;margin:8px 0}h2{font-size:1.15rem}label{display:grid;font-size:.85rem;font-weight:600;gap:4px}select{padding:7px;background:white;border:1px solid #8e9da8;border-radius:4px;color:inherit}nav{display:flex;flex-wrap:wrap;gap:16px}section{display:grid;grid-template-columns:minmax(240px,1fr) minmax(260px,1fr);gap:24px}canvas{width:100%;height:auto;border:1px solid #dce4e8;background:white}table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:3px 5px;border-bottom:1px solid #dce4e8}th{position:sticky;top:0;background:#f8fafc}.scroll{max-height:360px;overflow:auto}.selected{background:#d7edf3}button{font:inherit;color:#075875;background:transparent;border:0;text-decoration:underline;cursor:pointer}@media(max-width:650px){section{grid-template-columns:1fr}}
+</style>
+<h1>Inspect vPCF cluster members</h1><p>November 17 meeting fits · seed 42 · synthetic boundary image</p>
+<nav><label>Model and K<select id="model"></select></label><label>Cluster<select id="cluster"></select></label><label>Member site<select id="site"></select></label></nav>
+<p id="info" aria-live="polite">Loading fitted peaks…</p>
+<section><div><h2>Measured displacement vectors</h2><canvas width="520" height="520" id="plot" aria-label="Fitted peak displacements with image y increasing downward"></canvas><p>Coordinates are displacement pixels. Select a peak number to draw its vector from the origin.</p></div>
+<div><h2>Fitted peaks</h2><div class="scroll"><table><thead><tr><th>Peak</th><th>Δy</th><th>Δx</th><th>σy</th><th>σx</th><th>Ellipt.</th></tr></thead><tbody id="rows"></tbody></table></div><p id="assignment"></p></div></section>
+<script>
+"use strict";
+async function start() {
+  const bytes = Uint8Array.from(atob("PAYLOAD_HERE"), c => c.charCodeAt(0));
+  const raw = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const [sites, fits] = JSON.parse(await new Response(raw).text());
+  const el = id => document.getElementById(id);
+  const model=el("model"), cluster=el("cluster"), site=el("site");
+  function options(select, values) {
+    select.replaceChildren(...values.map(([value,label])=>new Option(label,value)));
+  }
+  function showClusters() {
+    const groups = fits[model.value].clusters;
+    options(cluster, [...new Set(groups)].sort((a,b)=>a-b).map(c=>[c,"C"+c+" ("+groups.filter(x=>x===c).length+" sites)"]));
+    showSites();
+  }
+  function showSites() {
+    const groups = fits[model.value].clusters;
+    options(site,groups.flatMap((c,i)=> c===Number(cluster.value)?[[i,i+" · "+sites[i].truth]]:[]));
+    showPeaks();
+  }
+  function draw(peaks, chosen) {
+    const ctx=el("plot").getContext("2d");
+    const scale=225/500;
+    const point=(p)=>[260+p[1]*scale,260+p[0]*scale];
+    ctx.clearRect(0,0,520,520);
+    ctx.strokeStyle="#b4c5cd";ctx.beginPath();ctx.moveTo(35,260);ctx.lineTo(485,260);ctx.moveTo(260,35);ctx.lineTo(260,485);ctx.stroke();
+    ctx.font="13px sans-serif";ctx.fillStyle="#435d6b";ctx.fillText("−500",22,249);ctx.fillText("+500 Δx",454,249);ctx.fillText("−500",266,38);ctx.fillText("+500 Δy",266,486);
+    peaks.forEach((p,i)=>{ const [x,y]=point(p);ctx.fillStyle=i===chosen?"#bc3c24":"#17647a";ctx.beginPath();ctx.arc(x,y,i===chosen?5:2.7,0,Math.PI*2);ctx.fill(); });
+    if(chosen!==null){const [x,y]=point(peaks[chosen]);ctx.strokeStyle="#bc3c24";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(260,260);ctx.lineTo(x,y);ctx.stroke();ctx.lineWidth=1;}
+  }
+  function showPeaks() {
+    const s=sites[site.value];
+    el("info").textContent="Site "+site.value+" · "+s.truth+" · image position ("+s.xy.join(", ")+") · "+s.peaks.length+" fitted peaks";
+    el("assignment").textContent="Soft assignment by cluster: "+fits[model.value].q[site.value].map((v,i)=>"C"+i+" "+v.toFixed(3)).join(" · ");
+    el("rows").replaceChildren(...s.peaks.map((p,i)=>{
+      const tr=document.createElement("tr"),button=document.createElement("button");
+      button.textContent=i;
+      button.onclick=()=>{el("rows").querySelector(".selected")?.classList.remove("selected");tr.classList.add("selected");draw(s.peaks,i);};
+      tr.insertCell().append(button);
+      p.forEach(v=>tr.insertCell().textContent=String(v));
+      return tr;
+    }));
+    draw(s.peaks,null);
+  }
+  options(model,Object.keys(fits).map(k=>[k,k]));model.onchange=showClusters;cluster.onchange=showSites;site.onchange=showPeaks;showClusters();
+}
+start().catch(e=>document.getElementById("info").textContent="Open this file in a current desktop browser. "+e.message);
+</script></html>
+

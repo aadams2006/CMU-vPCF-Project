@@ -1,0 +1,7 @@
+,,matched,matched,missing,missing,extra,extra,mean_shift_px,mean_shift_px,mean_abs_width_change_px,mean_abs_width_change_px
+,,count,median,count,median,count,median,count,median,count,median
+counts,family,,,,,,,,,,
+10,False,4,109.0,4,0.0,4,0.0,4,0.6311213254851101,4,1.2598079637472102
+10,True,2,205.0,2,4.0,2,20.0,2,1.807796413778182,2,1.2603477153210796
+1000,False,2,116.0,2,4.0,2,0.0,2,0.05613261509999971,2,0.021430679799227567
+1000,True,65,76.0,65,0.0,65,0.0,65,0.02933976707296514,65,0.01649432600004207
